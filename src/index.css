@@ -1,0 +1,201 @@
+@import url("https://fonts.cdnfonts.com/css/general-sans");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  width: 100%;
+  overflow-x: hidden;
+  background-color: #000000;
+  font-family: "General Sans", sans-serif;
+  color: #dfdff2;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+img, video {
+  max-width: 100%;
+  height: auto;
+}
+
+@layer base {
+  @font-face {
+    font-family: "circular-web";
+    src: url("./fonts/circularweb-book.woff2") format("woff2");
+  }
+
+  @font-face {
+    font-family: "general";
+    src: url("./fonts/general.woff2") format("woff2");
+  }
+
+  @font-face {
+    font-family: "robert-medium";
+    src: url("./fonts/robert-medium.woff2") format("woff2");
+  }
+
+  @font-face {
+    font-family: "robert-regular";
+    src: url("./fonts/robert-regular.woff2") format("woff2");
+  }
+
+  @font-face {
+    font-family: "zentry";
+    src: url("./fonts/zentry-regular.woff2") format("woff2");
+    font-display: swap;
+  }
+}
+
+@layer utilities {
+  .border-hsla {
+    @apply border border-white/20;
+  }
+
+  .nav-hover-btn {
+    @apply relative ms-4 md:ms-10 font-general text-xs uppercase text-blue-50 cursor-pointer transition-all duration-300;
+    text-shadow: 0 0 10px transparent;
+  }
+  
+  .nav-hover-btn::before {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, #00ff41, #0066ff, #ff0080);
+    transform: scaleX(0);
+    transform-origin: bottom right;
+    transition: transform 0.4s cubic-bezier(0.65, 0.05, 0.36, 1);
+  }
+  
+  .nav-hover-btn:hover::before {
+    transform: scaleX(1);
+    transform-origin: bottom left;
+  }
+  
+  .nav-hover-btn:hover {
+    color: #00ff41;
+    text-shadow: 0 0 10px #00ff41;
+    transform: translateY(-2px);
+  }
+
+  .floating-nav {
+    @apply bg-black/90 rounded-lg border border-green-400/30 shadow-lg;
+    box-shadow: 0 8px 16px rgba(0, 255, 65, 0.1);
+  }
+
+  .absolute-center {
+    @apply absolute top-1/2 left-1/2 translate-x-[-50%] translate-y-[-50%];
+  }
+
+  .flex-center {
+    @apply flex justify-center items-center;
+  }
+
+  .special-font b {
+    font-family: "Zentry";
+    font-feature-settings: "ss01" on;
+  }
+
+  .glow-effect {
+    box-shadow: 0 0 15px rgba(0, 255, 65, 0.25), 0 0 45px rgba(0, 102, 255, 0.15);
+  }
+  
+  .glow-blue {
+    box-shadow: 0 0 15px rgba(59, 130, 246, 0.3), 0 0 45px rgba(139, 92, 246, 0.15);
+  }
+
+  .section-divider {
+    @apply h-px w-full bg-gradient-to-r from-transparent via-green-500 to-transparent;
+  }
+
+  .cyber-grid {
+    background-image: 
+      linear-gradient(rgba(0, 255, 65, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 255, 65, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  .text-glow {
+    text-shadow: 0 0 8px rgba(0, 255, 65, 0.6), 0 0 20px rgba(0, 255, 65, 0.3);
+  }
+  
+  .text-glow-blue {
+    text-shadow: 0 0 8px rgba(59, 130, 246, 0.6), 0 0 20px rgba(59, 130, 246, 0.3);
+  }
+
+  /* Audio Indicator Line styling matching navbar */
+  .indicator-line {
+    @apply w-1 h-3 bg-blue-50 rounded-full transition-all duration-300;
+  }
+  .indicator-line.active {
+    animation: playAudio 1s ease-in-out infinite alternate;
+    background-color: #00ff41;
+    box-shadow: 0 0 5px #00ff41;
+  }
+  .indicator-line:nth-child(1) { animation-delay: 0.1s; }
+  .indicator-line:nth-child(2) { animation-delay: 0.2s; }
+  .indicator-line:nth-child(3) { animation-delay: 0.3s; }
+  .indicator-line:nth-child(4) { animation-delay: 0.4s; }
+
+  @keyframes playAudio {
+    0% { height: 4px; }
+    100% { height: 20px; }
+  }
+
+  /* Custom Panel & Form Inputs styling */
+  .panel {
+    @apply bg-zinc-950/80 border border-zinc-900 rounded-2xl p-6 transition-all duration-300;
+  }
+  
+  .panel:hover {
+    @apply border-zinc-800/80;
+  }
+
+  input, select, textarea {
+    @apply bg-zinc-900/50 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-green-400/50 focus:ring-1 focus:ring-green-400/30 transition-all duration-200 w-full;
+  }
+
+  button {
+    @apply cursor-pointer transition-all duration-300 font-bold uppercase tracking-wider text-xs rounded-xl py-3 px-5;
+  }
+  
+  button.primary {
+    @apply bg-gradient-to-r from-green-500 to-blue-600 hover:from-green-400 hover:to-blue-500 text-black shadow-[0_0_15px_rgba(0,255,65,0.2)];
+  }
+  
+  button.secondary {
+    @apply border border-zinc-800 hover:border-green-400/50 hover:bg-green-500/5 text-green-400;
+  }
+
+  button.danger {
+    @apply bg-red-950/20 border border-red-900/30 hover:border-red-500/50 hover:bg-red-500/10 text-red-400;
+  }
+
+  /* Custom scrollbar for cyberpunk look */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #000;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #111;
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #00ff41;
+    box-shadow: 0 0 10px #00ff41;
+  }
+}
