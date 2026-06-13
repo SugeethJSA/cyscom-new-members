@@ -6,7 +6,7 @@ import { DEFAULT_FIELDS, isFieldVisible, calculateFieldValue } from "../utils/fo
 import { 
   Activity, Users, QrCode, LogOut, User, Menu, Plus, RefreshCw, Save, Search, 
   Send, ShieldCheck, Trash2, Upload, X, Check, Edit3, ArrowLeft, Camera, CameraOff, Download,
-  Settings, Key, AlertTriangle, Play, Pause, RefreshCcw
+  Settings, Key, AlertTriangle, Play, Pause, RefreshCcw, Grid
 } from "lucide-react";
 import { Html5Qrcode } from "html5-qrcode";
 import * as XLSX from "xlsx";
@@ -30,10 +30,15 @@ export default function EventSuite() {
     try {
       const globalUser = getCurrentUser();
       if (globalUser) {
-        const isSuper = globalUser.role === "superadmin";
+        const userRoles = Array.isArray(globalUser.role) ? globalUser.role : [globalUser.role].filter(Boolean);
+        const userDepts = Array.isArray(globalUser.departments) ? globalUser.departments : [globalUser.department].filter(Boolean);
+        const userPerms = globalUser.permissions || [];
+        
+        const isSuper = userRoles.includes("superadmin") || globalUser.global;
+        const canManageEvents = isSuper || userPerms.includes("manage_events") || userDepts.includes("eve");
         const isScoped = globalUser.event_slug === slug;
         
-        if (isSuper || isScoped) {
+        if (canManageEvents || isScoped) {
           const token = sessionStorage.getItem("cyscom_admin_token") || localStorage.getItem("cyscom_admin_token");
           const qrDecryptKey = "Q1lTQ09NX09XQVNQX1NFQ1JFVF9LRVlfMjAyNg==";
           
@@ -43,7 +48,7 @@ export default function EventSuite() {
               id: globalUser.id || "global", 
               email: globalUser.email || globalUser.username + "@cyscomvit.com", 
               name: globalUser.name || globalUser.username, 
-              role: isSuper ? "admin" : globalUser.role
+              role: canManageEvents ? "admin" : (userRoles[0] || "user")
             },
             qrDecryptKey
           });

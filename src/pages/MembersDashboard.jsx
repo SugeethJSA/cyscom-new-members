@@ -9,12 +9,18 @@ import { apiRequest } from "../utils/api";
 export function MembersDashboard({ currentUser }) {
   // Active inner view tab
   const [activeTab, setActiveTab] = useState("dept"); // dept, tasks, files, meets, transfers, inductions
-  const userDept = currentUser?.department || currentUser?.dept || "dev";
-  const userRole = currentUser?.role || "user";
-  const isCoreOrSuper = userRole === "core" || userRole === "superadmin" || currentUser?.global;
+  const userRoles = Array.isArray(currentUser?.role) ? currentUser.role : [currentUser?.role].filter(Boolean);
+  const userDepts = Array.isArray(currentUser?.departments) ? currentUser.departments : [currentUser?.department].filter(Boolean);
+  const userPermissions = currentUser?.permissions || [];
 
-  // 1. Department state
-  const [activeDept, setActiveDept] = useState(userDept);
+  const isSuperadmin = userRoles.includes("superadmin") || currentUser?.global;
+  const isCore = userRoles.includes("core");
+  const isInterviewer = userRoles.includes("interviewer");
+  
+  const isCoreOrSuper = isCore || isSuperadmin;
+  const canViewIntake = isSuperadmin || userPermissions.includes("manage_intake") || isInterviewer;
+
+  const [activeDept, setActiveDept] = useState(userDepts[0] || "dev");
   const deptLabels = {
     dev: "Developers & Operations",
     con: "Content & Editorial",
@@ -61,12 +67,15 @@ export function MembersDashboard({ currentUser }) {
   const [transferReason, setTransferReason] = useState("");
   const [transferStatus, setTransferStatus] = useState("");
 
-  // 6. Inductions state (Core only)
-  const [candidates, setCandidates] = useState([
-    { id: 1, name: "Gopal Krishnan", email: "gopal@example.com", dept: "dev", status: "Round 1 Interview", score: 8.5 },
-    { id: 2, name: "Aditi Rao", email: "aditi@example.com", dept: "des", status: "Task Review", score: 9.0 },
-    { id: 3, name: "Nikhil Shah", email: "nikhil@example.com", dept: "con", status: "Selected", score: 9.5 }
-  ]);
+  const [candidates, setCandidates] = useState([]);
+
+  useEffect(() => {
+    if (canViewIntake) {
+      apiRequest("/api/intake/candidates").then(res => {
+        if (res.candidates) setCandidates(res.candidates);
+      }).catch(err => console.error("Failed to load candidates:", err));
+    }
+  }, [canViewIntake]);
 
   // Tasks actions
   const handleCreateTask = (e) => {
@@ -142,8 +151,18 @@ export function MembersDashboard({ currentUser }) {
   };
 
   // Inductions action
-  const handleCandidateStatus = (id, nextStatus) => {
-    setCandidates(candidates.map(c => c.id === id ? { ...c, status: nextStatus } : c));
+  const handleCandidateStatus = async (id, nextStatus) => {
+    try {
+      const res = await apiRequest(`/api/intake/candidates/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({ status: nextStatus })
+      });
+      if (res.candidate) {
+        setCandidates(candidates.map(c => c.id === id ? res.candidate : c));
+      }
+    } catch (err) {
+      alert("Failed to update status: " + err.message);
+    }
   };
 
   return (
@@ -158,7 +177,7 @@ export function MembersDashboard({ currentUser }) {
           <div>
             <h1 className="text-2xl font-black font-zentry tracking-wider uppercase text-glow">Members Workspace Portal</h1>
             <p className="text-[10px] uppercase text-zinc-500 font-mono tracking-widest">
-              Active Member Node: <span className="text-green-400 font-bold">{currentUser?.username || "Node"}</span> | Department: <span className="text-blue-400">{deptLabels[userDept] || userDept.toUpperCase()}</span>
+              Active Member Node: <span className="text-green-400 font-bold">{currentUser?.username || "Node"}</span> | Departments: <span className="text-blue-400">{userDepts.join(", ").toUpperCase()}</span> | Roles: <span className="text-yellow-400">{userRoles.join(", ").toUpperCase()}</span>
             </p>
           </div>
         </div>
@@ -171,7 +190,8 @@ export function MembersDashboard({ currentUser }) {
             { id: "files", name: "Resource Vault", icon: <FolderOpen size={12} /> },
             { id: "meets", name: "Meetings", icon: <Calendar size={12} /> },
             { id: "transfers", name: "Transfer Hub", icon: <ArrowRightLeft size={12} /> },
-            ...(isCoreOrSuper ? [{ id: "inductions", name: "Intake Panel", icon: <ShieldCheck size={12} /> }] : [])
+            ...(canViewIntake ? [{ id: "inductions", name: "Intake Panel", icon: <ShieldCheck size={12} /> }] : []),
+            ...(isSuperadmin ? [{ id: "admin", name: "Superadmin Settings", icon: <AlertTriangle size={12} /> }] : [])
           ].map(tab => (
             <button
               key={tab.id}
@@ -204,8 +224,11 @@ export function MembersDashboard({ currentUser }) {
                       className={`cursor-target py-3 px-4 rounded-xl font-mono text-[10px] font-bold uppercase tracking-wider border text-center transition-all ${
                         activeDept === key 
                           ? "bg-green-500/10 border-green-500 text-green-400 shadow-[0_0_15px_rgba(0,255,65,0.15)]"
-                          : "bg-zinc-950 border-zinc-900 text-zinc-400 hover:border-zinc-800"
+                          : userDepts.includes(key) || isSuperadmin
+                            ? "bg-zinc-950 border-zinc-900 text-zinc-400 hover:border-zinc-800"
+                            : "opacity-50 cursor-not-allowed bg-zinc-950 border-zinc-900 text-zinc-600"
                       }`}
+                      disabled={!userDepts.includes(key) && !isSuperadmin}
                     >
                       {deptLabels[key].split(" ")[0]} ({key.toUpperCase()})
                     </button>
@@ -561,8 +584,8 @@ export function MembersDashboard({ currentUser }) {
           </div>
         )}
 
-        {/* PANEL 6: INTAKE PANEL (Core only) */}
-        {activeTab === "inductions" && isCoreOrSuper && (
+        {/* PANEL 6: INTAKE PANEL */}
+        {activeTab === "inductions" && canViewIntake && (
           <div className="flex flex-col gap-6 text-left">
             <h3 className="text-xs font-bold tracking-widest text-zinc-500 uppercase flex items-center gap-1.5">
               <ShieldCheck size={13} /> Active Inductions Pipeline ({candidates.length} Applicants)
@@ -618,6 +641,28 @@ export function MembersDashboard({ currentUser }) {
           </div>
         )}
 
+        {/* PANEL 7: SUPERADMIN SETTINGS */}
+        {activeTab === "admin" && isSuperadmin && (
+          <div className="flex flex-col gap-6 text-left">
+            <h3 className="text-xs font-bold tracking-widest text-zinc-500 uppercase flex items-center gap-1.5">
+              <AlertTriangle size={13} className="text-yellow-500" /> Superadmin Granular Capabilities
+            </h3>
+            <div className="panel bg-zinc-955 border-zinc-900 flex flex-col gap-4 text-sm font-mono text-zinc-400">
+              <p>Configure which departments have access to global components of the club.</p>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                {['Projects Hub', 'Leaderboard', 'Certificates', 'Hall of Fame', 'Legacy', 'Event Management'].map(cap => (
+                  <div key={cap} className="border border-zinc-900 p-4 rounded-xl flex flex-col gap-2">
+                    <span className="text-white font-bold">{cap}</span>
+                    <label className="text-xs">Allowed Departments:</label>
+                    <input type="text" className="bg-zinc-900 border border-zinc-800 rounded p-2 text-xs w-full" placeholder="e.g. dev, con, eve" defaultValue={cap === 'Event Management' ? 'eve' : 'dev, tec'} />
+                  </div>
+                ))}
+              </div>
+              <button className="primary self-start mt-4">Save Configurations</button>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

@@ -10,6 +10,7 @@ import OpenSrcAdmin from "./pages/OpenSrcAdmin";
 import EventsHubAdmin from "./pages/EventsHubAdmin";
 import EventSuite from "./pages/EventSuite";
 import MembersDashboard from "./pages/MembersDashboard";
+import RecruitmentsAdmin from "./pages/RecruitmentsAdmin";
 import { getCurrentUser, setSessionToken } from "./utils/api";
 
 function App() {
@@ -26,13 +27,29 @@ function App() {
         navigate("/login");
       }
     } else {
-      // Redirect event staff or regular members who do not have global permissions
-      if (!currentUser.global) {
+      const userRoles = Array.isArray(currentUser.role) ? currentUser.role : [currentUser.role].filter(Boolean);
+      const userDepts = Array.isArray(currentUser.departments) ? currentUser.departments : [currentUser.department].filter(Boolean);
+      const userPerms = currentUser.permissions || [];
+      const isSuper = userRoles.includes("superadmin") || currentUser.global;
+      const canManageEvents = isSuper || userPerms.includes("manage_events") || userDepts.includes("eve");
+
+      // Redirect event staff or regular members who do not have permissions
+      if (!isSuper) {
         if (path === "/" || path === "/opensrc" || path === "/events") {
-          if (currentUser.event_slug) {
-            navigate(`/events/${currentUser.event_slug}`);
-          } else {
-            navigate("/members");
+          // If they are trying to access the root events hub without permission
+          if (path === "/events" && !canManageEvents) {
+            if (currentUser.event_slug) {
+              navigate(`/events/${currentUser.event_slug}`);
+            } else {
+              navigate("/members");
+            }
+          } else if (path !== "/events") {
+            // They are accessing / or /opensrc without superadmin
+            if (currentUser.event_slug) {
+              navigate(`/events/${currentUser.event_slug}`);
+            } else {
+              navigate("/members");
+            }
           }
         }
       }
@@ -83,18 +100,20 @@ function App() {
               {/* Operations launcher Hub */}
               <Route path="/" element={<Hub currentUser={currentUser} />} />
 
-              {/* Open Source achievement/CA portal dashboard */}
-              <Route path="/opensrc" element={<OpenSrcAdmin />} />
+              {/* Open Source Projects Suite */}
+              <Route path="/opensrc" element={<OpenSrcAdmin currentUser={currentUser} />} />
 
-              {/* Events Desks Hub directory */}
-              <Route path="/events" element={<EventsHubAdmin />} />
+              {/* General Events Admin Gateway */}
+              <Route path="/events" element={<EventsHubAdmin currentUser={currentUser} />} />
 
-              {/* Event Desk Checkpoint Suite */}
-              <Route path="/events/:slug" element={<EventSuite />} />
+              {/* Specific Event Management Suite */}
+              <Route path="/events/:slug" element={<EventSuite currentUser={currentUser} />} />
 
-              {/* Members Dashboard Portal */}
+              {/* Members Control / Tasks & Files */}
               <Route path="/members" element={<MembersDashboard currentUser={currentUser} />} />
 
+              {/* Recruitments Intake Admin */}
+              <Route path="/recruitments-admin" element={<RecruitmentsAdmin currentUser={currentUser} />} />
             </Routes>
           </div>
         </>
