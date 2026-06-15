@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import Preloader from "./components/Preloader";
-import NavBar from "./components/Navbar";
 import TargetCursor from "./components/TargetCursor";
 import Settings from "./pages/Settings";
 import Login from "./pages/Login";
@@ -10,7 +9,6 @@ import OpenSrcAdmin from "./pages/OpenSrcAdmin";
 import EventsHubAdmin from "./pages/EventsHubAdmin";
 import EventSuite from "./pages/EventSuite";
 import MembersDashboard from "./pages/MembersDashboard";
-import RecruitmentsAdmin from "./pages/RecruitmentsAdmin";
 import { getCurrentUser, setSessionToken } from "./utils/api";
 
 function App() {
@@ -28,10 +26,10 @@ function App() {
       }
     } else {
       const userRoles = Array.isArray(currentUser.role) ? currentUser.role : [currentUser.role].filter(Boolean);
-      const userDepts = Array.isArray(currentUser.departments) ? currentUser.departments : [currentUser.department].filter(Boolean);
-      const userPerms = currentUser.permissions || [];
       const isSuper = userRoles.includes("superadmin") || currentUser.global;
-      const canManageEvents = isSuper || userPerms.includes("manage_events") || userDepts.includes("eve");
+      
+      const mergedPerms = currentUser.merged_permissions || { hubs: {}, events: {} };
+      const canManageEvents = isSuper || (mergedPerms.hubs?.members || []).includes("events") || (mergedPerms.hubs?.members || []).includes("*");
 
       // Redirect event staff or regular members who do not have permissions
       if (!isSuper) {
@@ -84,8 +82,7 @@ function App() {
           {/* Custom Snapping Target Cursor */}
           <TargetCursor targetSelector=".cursor-target, a, button" />
 
-          {/* Floating Operations Header */}
-          <NavBar currentUser={currentUser} onLogout={handleLogout} />
+          {/* NavBar is removed as we are using DashboardShell now */}
 
           {/* Router Content Area */}
           <div className="pt-8">
@@ -97,8 +94,8 @@ function App() {
               {/* Endpoint Gateway settings Route */}
               <Route path="/settings" element={<Settings />} />
 
-              {/* Operations launcher Hub */}
-              <Route path="/" element={<Hub currentUser={currentUser} />} />
+              {/* Operations launcher Hub (Redirected to Members Dashboard) */}
+              <Route path="/" element={<MembersDashboard currentUser={currentUser} />} />
 
               {/* Open Source Projects Suite */}
               <Route path="/opensrc" element={<OpenSrcAdmin currentUser={currentUser} />} />
@@ -112,8 +109,6 @@ function App() {
               {/* Members Control / Tasks & Files */}
               <Route path="/members" element={<MembersDashboard currentUser={currentUser} />} />
 
-              {/* Recruitments Intake Admin */}
-              <Route path="/recruitments-admin" element={<RecruitmentsAdmin currentUser={currentUser} />} />
             </Routes>
           </div>
         </>

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { apiRequest, getCurrentUser } from "../utils/api";
+import { apiRequest, getCurrentUser, getApiBaseUrl } from "../utils/api";
 import { decryptQrPayload, hashPayload, hasEncryptedQrShape } from "../utils/crypto";
 import { DEFAULT_FIELDS, isFieldVisible, calculateFieldValue } from "../utils/formFields";
 import { 
@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Html5Qrcode } from "html5-qrcode";
 import * as XLSX from "xlsx";
+import DashboardShell from "../components/DashboardShell";
 
 export default function EventSuite() {
   const { slug = "" } = useParams();
@@ -18,6 +19,7 @@ export default function EventSuite() {
   const [activeSubTab, setActiveSubTab] = useState("dashboard"); // dashboard, database, form, qr, users, verification, branding, workstation
   const [eventSettings, setEventSettings] = useState({});
   const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Scoped Event Auth details
   const [eventEmail, setEventEmail] = useState("");
@@ -31,11 +33,10 @@ export default function EventSuite() {
       const globalUser = getCurrentUser();
       if (globalUser) {
         const userRoles = Array.isArray(globalUser.role) ? globalUser.role : [globalUser.role].filter(Boolean);
-        const userDepts = Array.isArray(globalUser.departments) ? globalUser.departments : [globalUser.department].filter(Boolean);
-        const userPerms = globalUser.permissions || [];
+        const mergedPerms = globalUser.merged_permissions || { hubs: {}, events: {} };
         
         const isSuper = userRoles.includes("superadmin") || globalUser.global;
-        const canManageEvents = isSuper || userPerms.includes("manage_events") || userDepts.includes("eve");
+        const canManageEvents = isSuper || (mergedPerms.hubs?.members || []).includes("events") || (mergedPerms.hubs?.members || []).includes("*");
         const isScoped = globalUser.event_slug === slug;
         
         if (canManageEvents || isScoped) {
@@ -66,25 +67,37 @@ export default function EventSuite() {
   }, [slug]);
 
   // Load public settings to apply event theme and titles
-  useEffect(() => {
-    const loadSettings = async () => {
-      try {
-        setSettingsLoaded(false);
-        const res = await apiRequest(`/api/events/${slug}`);
-        setEventSettings(res.event || {});
-        
-        // Apply branding theme if configured
-        if (res.event?.logo_url) {
-          document.title = `${res.event.name} | Desk Operations`;
-        }
-      } catch (err) {
-        console.warn("Could not load event settings:", err.message);
-      } finally {
-        setSettingsLoaded(true);
+  const loadSettings = async () => {
+    try {
+      setSettingsLoaded(false);
+      const res = await apiRequest(`/api/events/${slug}`);
+      setEventSettings(res.event || {});
+      
+      // Apply branding theme if configured
+      if (res.event?.logo_url) {
+        document.title = `${res.event.name} | Desk Operations`;
       }
-    };
+    } catch (err) {
+      console.warn("Could not load event settings:", err.message);
+    } finally {
+      setSettingsLoaded(true);
+    }
+  };
+
+  useEffect(() => {
     loadSettings();
   }, [slug]);
+
+  useEffect(() => {
+    if (eventSession?.user) {
+      const isAdmin = eventSession.user.role === "admin";
+      if (!isAdmin) {
+        setActiveSubTab("checkpoint");
+      } else {
+        setActiveSubTab("dashboard");
+      }
+    }
+  }, [eventSession]);
 
   // Authenticate scoped user for this event desk
   const handleEventLogin = async (e) => {
@@ -216,7 +229,6 @@ export default function EventSuite() {
     { id: "form", name: "Form Settings", icon: <Settings size={14} />, adminOnly: true },
     { id: "qr", name: "QR Dispatcher", icon: <Send size={14} />, adminOnly: true },
     { id: "rules", name: "Validation Rules", icon: <ShieldCheck size={14} />, adminOnly: true },
-    { id: "users", name: "Staff Users", icon: <User size={14} />, adminOnly: true },
     { id: "categories", name: "Ticket Categories", icon: <Grid size={14} />, adminOnly: true },
     { id: "branding", name: "Branding Theme", icon: <Settings size={14} />, adminOnly: true },
     { id: "logs", name: "Attendee Logs", icon: <Activity size={14} />, adminOnly: false },
@@ -227,86 +239,27 @@ export default function EventSuite() {
     { id: "checkpoint", name: "Scan Checkpoint", icon: <Activity size={14} />, adminOnly: false },
   ];
 
-  // Load public settings to apply event theme and titles
-  const loadSettings = async () => {
-    try {
-      setSettingsLoaded(false);
-      const res = await apiRequest(`/api/events/${slug}`);
-      setEventSettings(res.event || {});
-      
-      // Apply branding theme if configured
-      if (res.event?.logo_url) {
-        document.title = `${res.event.name} | Desk Operations`;
-      }
-    } catch (err) {
-      console.warn("Failed to load event settings:", err.message);
-    } finally {
-      setSettingsLoaded(true);
-    }
-  };
+  const globalUser = getCurrentUser();
 
-  useEffect(() => {
-    loadSettings();
-  }, [slug]);
 
-  useEffect(() => {
-    if (eventSession?.user) {
-      const isAdmin = eventSession.user.role === "admin";
-      if (!isAdmin) {
-        setActiveSubTab("checkpoint");
-      } else {
-        setActiveSubTab("dashboard");
-      }
-    }
-  }, [eventSession]);
 
   return (
-    <div className="relative min-h-screen bg-black text-white px-6 py-24 md:px-12 lg:px-20">
-      {/* Cyber Grid Background */}
-      <div className="absolute inset-0 pointer-events-none cyber-grid opacity-15" />
-
-      {/* Header */}
-      <header className="relative z-10 flex flex-col md:flex-row justify-between items-center mb-12 border-b border-zinc-900 pb-8 gap-6">
-        <div className="flex items-center gap-3">
-          {eventSettings.logo_url ? (
-            <img src={eventSettings.logo_url} alt="logo" className="w-10 h-10 rounded-xl object-contain border border-zinc-800" />
-          ) : (
-            <img src="./img/logo.png" alt="CySCOM" className="w-10 h-10 object-contain" />
-          )}
-          <div>
-            <h1 className="text-xl font-black font-zentry tracking-wider uppercase text-glow">{eventSettings.name || slug}</h1>
-            <p className="text-[9px] uppercase text-zinc-500 font-mono tracking-widest">Operator: {eventSession.user.email} ({eventSession.user.role})</p>
-          </div>
-        </div>
-
-        {/* Tab triggers */}
-        <div className="flex flex-wrap gap-2 bg-zinc-955 p-1.5 border border-zinc-900 rounded-xl">
-          {tabs.filter(t => !t.adminOnly || isEventAdmin).map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setActiveSubTab(t.id)}
-              className={`cursor-target py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all duration-200 border-none bg-transparent ${
-                activeSubTab === t.id ? "bg-green-500 text-black shadow-sm font-extrabold" : "text-zinc-400 hover:text-white"
-              }`}
-            >
-              <span className="flex items-center gap-1.5">{t.icon} {t.name}</span>
-            </button>
-          ))}
-          <button 
-            onClick={handleEventLogout}
-            className="cursor-target py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider text-red-400 hover:bg-red-500/10 border-none bg-transparent"
-          >
-            Sign Out
-          </button>
-        </div>
-      </header>
-
+    <DashboardShell
+      title={eventSettings.name || slug.toUpperCase()}
+      userTitle={eventSession.user.name}
+      userSubtitle={`Role: ${eventSession.user.role}`}
+      userContext={eventSession.user.email}
+      logoUrl={eventSettings.logo_url || "./img/logo.png"}
+      tabs={tabs.filter(t => !t.adminOnly || isEventAdmin)}
+      activeTab={activeSubTab}
+      setActiveTab={setActiveSubTab}
+      onLogout={handleEventLogout}
+    >
       {/* operations workspace content */}
-      <main className="relative z-10">
+      <main className="relative z-10 w-full max-w-7xl mx-auto pt-6 md:pt-4">
         {activeSubTab === "dashboard" && isEventAdmin && <StatsDashboard slug={slug} session={eventSession} />}
         {activeSubTab === "registrations" && isEventAdmin && <AttendeeDatabase slug={slug} session={eventSession} />}
         {activeSubTab === "form" && isEventAdmin && <FormSettings slug={slug} session={eventSession} />}
-        {activeSubTab === "users" && isEventAdmin && <StaffUsersManager slug={slug} session={eventSession} />}
         {activeSubTab === "verify" && isEventAdmin && <VerificationQueue slug={slug} session={eventSession} />}
         
         {/* Dynamic subcomponents */}
@@ -320,7 +273,7 @@ export default function EventSuite() {
         {activeSubTab === "onspot" && <OnSpotRegistration slug={slug} session={eventSession} />}
         {activeSubTab === "checkpoint" && <ScanCheckpointSelector slug={slug} session={eventSession} />}
       </main>
-    </div>
+    </DashboardShell>
   );
 }
 
@@ -427,11 +380,20 @@ function StatsDashboard({ slug, session }) {
               </div>
             </div>
           </div>
-          
-          <div className="text-[10px] text-zinc-500 font-mono mt-4 leading-relaxed">
-            * Dashboard stats automatically refresh every 6 seconds. Scan checkpoints synchronise directly with the cloud database.
-          </div>
         </div>
+      </div>
+
+      {/* Custom Field Breakdowns */}
+      {stats?.customFieldBreakdowns && stats.customFieldBreakdowns.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {stats.customFieldBreakdowns.map(breakdown => (
+            <CustomFieldBreakdownPanel key={breakdown.fieldKey} breakdown={breakdown} />
+          ))}
+        </div>
+      )}
+      
+      <div className="text-[10px] text-zinc-500 font-mono mt-4 leading-relaxed">
+        * Dashboard stats automatically refresh every 6 seconds. Scan checkpoints synchronise directly with the cloud database.
       </div>
     </div>
   );
@@ -446,6 +408,34 @@ function ProgressBar({ label, value, detail }) {
       </div>
       <div className="h-1.5 bg-zinc-900 rounded-full overflow-hidden">
         <div className="h-full rounded-full bg-gradient-to-r from-green-500 to-blue-600" style={{ width: `${value}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function CustomFieldBreakdownPanel({ breakdown }) {
+  // Use DonutChart for select/checkbox fields with few options, HorizontalBarChart otherwise.
+  // Actually, amaze-reg-desk uses HorizontalBars compactly for all. Let's use HorizontalBarChart here.
+  const max = Math.max(1, ...breakdown.values.map(item => item.count));
+  return (
+    <div className="panel bg-zinc-950/80 border-zinc-900 rounded-2xl flex flex-col h-full">
+      <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-5">{breakdown.label}</h3>
+      <div className="flex flex-col gap-3 font-mono text-xs">
+        {breakdown.values.length > 0 ? breakdown.values.map((item, idx) => {
+          const colors = ['bg-blue-500', 'bg-green-500', 'bg-purple-500', 'bg-yellow-500', 'bg-pink-500', 'bg-cyan-500'];
+          const barColor = colors[idx % colors.length];
+          return (
+            <div key={item.label} className="flex flex-col gap-1">
+              <div className="flex justify-between text-zinc-300">
+                <span className="truncate pr-4">{item.label}</span>
+                <strong className="text-white">{item.count}</strong>
+              </div>
+              <div className="h-1 bg-zinc-900 rounded-full w-full overflow-hidden">
+                <div className={`h-full ${barColor} rounded-full`} style={{ width: `${Math.max(2, (item.count / max) * 100)}%` }} />
+              </div>
+            </div>
+          );
+        }) : <p className="text-zinc-600 italic">No data yet.</p>}
       </div>
     </div>
   );
@@ -710,16 +700,16 @@ function AttendeeDatabase({ slug, session }) {
               <tbody className="divide-y divide-zinc-900">
                 {filteredAttendees.map(att => (
                   <tr key={att.id} className="hover:bg-zinc-900/10">
-                    <td className="p-4 font-bold text-white flex items-center gap-2">
+                    <td data-label="Name" className="p-4 font-bold text-white flex items-center gap-2">
                       <div className="w-6 h-6 rounded-full bg-green-500/10 text-green-400 flex items-center justify-center font-bold text-[10px]">
                         {att.name?.charAt(0).toUpperCase()}
                       </div>
                       <span className="truncate max-w-[120px]">{att.name}</span>
                     </td>
-                    <td className="p-4 text-zinc-400">{att.email}</td>
-                    <td className="p-4 text-zinc-500 truncate max-w-[180px]">{att.college || "N/A"}</td>
-                    <td className="p-4 text-zinc-500 font-bold text-green-500">{att.department || "N/A"}</td>
-                    <td className="p-4">
+                    <td data-label="Email" className="p-4 text-zinc-400">{att.email}</td>
+                    <td data-label="College / Organization" className="p-4 text-zinc-500 truncate max-w-[180px]">{att.college || "N/A"}</td>
+                    <td data-label="Booking ID / Code" className="p-4 text-zinc-500 font-bold text-green-500">{att.department || "N/A"}</td>
+                    <td data-label="Status" className="p-4">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                         (att.metadata?.verificationStatus || "verified") === "verified"
                           ? "bg-green-500/10 text-green-400 border border-green-500/20"
@@ -729,7 +719,7 @@ function AttendeeDatabase({ slug, session }) {
                       </span>
                     </td>
                     {session.user.role === "admin" && (
-                      <td className="p-4 text-right">
+                      <td data-label="Action" className="p-4 text-right">
                         <button 
                           onClick={() => {
                             setEditingAttendee(att);
@@ -865,198 +855,6 @@ function AttendeeDatabase({ slug, session }) {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-// 3. STAFF USERS MANAGER (Admins and Volunteers scoped to event)
-function StaffUsersManager({ slug, session }) {
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  
-  // Form details
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [role, setRole] = useState("volunteer");
-  const [stations, setStations] = useState(["entry"]);
-
-  const loadUsers = async () => {
-    try {
-      setLoading(true);
-      const res = await apiRequest(`/api/events/${slug}/auth/users`);
-      setUsers(res.users || []);
-    } catch (e) {
-      console.warn("Failed to load staff users list:", e.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadUsers();
-  }, [slug]);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!name || !email || !password) return;
-
-    try {
-      await apiRequest(`/api/events/${slug}/auth/users`, {
-        method: "POST",
-        body: JSON.stringify({
-          name,
-          email,
-          password,
-          role,
-          stations,
-          active: true
-        })
-      });
-
-      setName("");
-      setEmail("");
-      setPassword("");
-      setRole("volunteer");
-      setStations(["entry"]);
-      loadUsers();
-      alert("Staff user provisioned successfully for this event desk!");
-    } catch (err) {
-      alert("Failed to provision staff: " + err.message);
-    }
-  };
-
-  const handleRevokeUser = async (userId) => {
-    if (!confirm("Are you sure you want to revoke this user's operator access?")) return;
-    try {
-      await apiRequest(`/api/events/${slug}/auth/users/${userId}`, {
-        method: "PUT",
-        body: JSON.stringify({
-          active: false,
-          name: "Revoked",
-          email: "revoked@cyscomvit.com",
-          role: "volunteer",
-          stations: []
-        })
-      });
-      loadUsers();
-    } catch (err) {
-      alert("Failed to revoke operator access: " + err.message);
-    }
-  };
-
-  const toggleStation = (st) => {
-    if (stations.includes(st)) {
-      setStations(stations.filter(s => s !== st));
-    } else {
-      setStations([...stations, st]);
-    }
-  };
-
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 text-left">
-      <div className="lg:col-span-1 panel bg-zinc-955 border-zinc-900">
-        <h3 className="text-md font-bold uppercase tracking-wider text-green-400 mb-6">Provision Operator Node</h3>
-        
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <label className="text-xs uppercase text-zinc-500 font-bold tracking-wider flex flex-col gap-1.5">
-            Full Name *
-            <input type="text" required placeholder="Volunteer Name" value={name} onChange={e => setName(e.target.value)} />
-          </label>
-          <label className="text-xs uppercase text-zinc-500 font-bold tracking-wider flex flex-col gap-1.5">
-            Operator Email *
-            <input type="email" required placeholder="vol@cyscomvit.com" value={email} onChange={e => setEmail(e.target.value)} />
-          </label>
-          <label className="text-xs uppercase text-zinc-500 font-bold tracking-wider flex flex-col gap-1.5">
-            Operator Password (min 8 chars) *
-            <input type="password" required placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} />
-          </label>
-          <label className="text-xs uppercase text-zinc-500 font-bold tracking-wider flex flex-col gap-1.5">
-            Operations Privilege
-            <select value={role} onChange={e => setRole(e.target.value)}>
-              <option value="volunteer">Volunteer (Scanner Workstation only)</option>
-              <option value="admin">Event Desk Admin (Full check-in controls)</option>
-            </select>
-          </label>
-
-          {role === "volunteer" && (
-            <div className="border-t border-zinc-900 pt-4 mt-2">
-              <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest block mb-3">Allowed scan checkpoints:</span>
-              <div className="flex flex-col gap-2.5">
-                {["entry", "food", "kit", "custom"].map((st) => (
-                  <label key={st} className="flex items-center gap-3 cursor-pointer text-xs font-mono text-zinc-400">
-                    <input 
-                      type="checkbox" 
-                      checked={stations.includes(st)} 
-                      onChange={() => toggleStation(st)} 
-                      className="w-4 h-4 accent-green-400 bg-zinc-900 border-zinc-800" 
-                    />
-                    Checkpoint: {st.toUpperCase()}
-                  </label>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <button type="submit" className="primary mt-4 w-full">Provision operator credentials</button>
-        </form>
-      </div>
-
-      <div className="lg:col-span-2 flex flex-col gap-6">
-        <h3 className="text-xs font-bold tracking-widest text-zinc-500 uppercase flex items-center gap-1.5">
-          <Users size={13} /> Active Operators list ({users.length})
-        </h3>
-
-        {loading ? (
-          <div className="flex justify-center py-10">
-            <div className="w-8 h-8 border-4 border-green-500/20 border-t-green-500 rounded-full animate-spin"></div>
-          </div>
-        ) : (
-          <div className="bg-zinc-950 border border-zinc-900 rounded-2xl overflow-hidden shadow-xl">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse font-mono text-xs">
-                <thead>
-                  <tr className="border-b border-zinc-900 text-zinc-500 bg-zinc-900/20">
-                    <th className="p-4">Name</th>
-                    <th className="p-4">Email</th>
-                    <th className="p-4">Role</th>
-                    <th className="p-4">Allowed stations</th>
-                    <th className="p-4 text-right">Access</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-900">
-                  {users.map(u => (
-                    <tr key={u.id} className="hover:bg-zinc-900/10">
-                      <td className="p-4 text-white font-bold">{u.name}</td>
-                      <td className="p-4 text-zinc-400">{u.email}</td>
-                      <td className="p-4">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                          u.role === "admin" ? "bg-green-500/10 text-green-400 border border-green-500/20" : "bg-blue-500/10 text-blue-400 border border-blue-500/20"
-                        }`}>{u.role}</span>
-                      </td>
-                      <td className="p-4 text-zinc-500">
-                        {u.role === "admin" ? "All checkpoints" : u.stations?.join(", ") || "None"}
-                      </td>
-                      <td className="p-4 text-right">
-                        {u.active ? (
-                          <button 
-                            onClick={() => handleRevokeUser(u.id)}
-                            className="danger py-1 px-2.5 text-[10px] min-height-auto"
-                          >
-                            Revoke
-                          </button>
-                        ) : (
-                          <span className="text-[10px] text-zinc-600 uppercase font-bold tracking-wider">Revoked</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </div>
     </div>
   );
 }
@@ -1490,10 +1288,10 @@ function FormSettings({ slug, session }) {
                 <tbody className="divide-y divide-zinc-900">
                   {fields.map(f => (
                     <tr key={f.id} className="hover:bg-zinc-900/10">
-                      <td className="p-4 text-white font-bold">{f.label}</td>
-                      <td className="p-4 text-green-400">{f.fieldKey}</td>
-                      <td className="p-4 text-zinc-500">{f.fieldType}</td>
-                      <td className="p-4 text-center">
+                      <td data-label="Label" className="p-4 text-white font-bold">{f.label}</td>
+                      <td data-label="Key" className="p-4 text-green-400">{f.fieldKey}</td>
+                      <td data-label="Type" className="p-4 text-zinc-500">{f.fieldType}</td>
+                      <td data-label="Required" className="p-4 text-center">
                         <button 
                           onClick={() => handleToggleFieldScope(f.id, "required")}
                           className={`py-0.5 px-2 text-[10px] min-height-auto bg-transparent border ${
@@ -1503,7 +1301,7 @@ function FormSettings({ slug, session }) {
                           {f.required ? "TRUE" : "FALSE"}
                         </button>
                       </td>
-                      <td className="p-4 text-center">
+                      <td data-label="Active" className="p-4 text-center">
                         <button 
                           onClick={() => handleToggleFieldScope(f.id, "active")}
                           className={`py-0.5 px-2 text-[10px] min-height-auto bg-transparent border ${
@@ -1513,7 +1311,7 @@ function FormSettings({ slug, session }) {
                           {f.active ? "ACTIVE" : "DISABLED"}
                         </button>
                       </td>
-                      <td className="p-4 text-center">
+                      <td data-label="Show in list" className="p-4 text-center">
                         <button 
                           onClick={() => handleToggleFieldScope(f.id, "showInList")}
                           className={`py-0.5 px-2 text-[10px] min-height-auto bg-transparent border ${
@@ -1715,9 +1513,9 @@ function ValidationRulesManager({ slug, session }) {
               <tbody className="divide-y divide-zinc-900">
                 {rules.map(r => (
                   <tr key={r.id}>
-                    <td className="p-4 text-white font-bold">{r.rule_name}</td>
-                    <td className="p-4 text-green-400 uppercase">{r.station}</td>
-                    <td className="p-4 text-zinc-500">{r.validation_logic}</td>
+                    <td data-label="Rule Name" className="p-4 text-white font-bold">{r.rule_name}</td>
+                    <td data-label="Checkpoint" className="p-4 text-green-400 uppercase">{r.station}</td>
+                    <td data-label="Validation Constraints" className="p-4 text-zinc-500">{r.validation_logic}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1836,11 +1634,11 @@ function TicketCategoriesManager({ slug, session }) {
               <tbody className="divide-y divide-zinc-900">
                 {categories.map(c => (
                   <tr key={c.id}>
-                    <td className="p-4 text-white font-bold">{c.name}</td>
-                    <td className="p-4 text-center">
+                    <td data-label="Category Name" className="p-4 text-white font-bold">{c.name}</td>
+                    <td data-label="Color Badge" className="p-4 text-center">
                       <span className="inline-block w-4 h-4 rounded-full" style={{ backgroundColor: c.color }} />
                     </td>
-                    <td className="p-4 text-zinc-500 uppercase">
+                    <td data-label="Allowed Checkpoints" className="p-4 text-zinc-500 uppercase">
                       {c.station_permissions?.join(", ") || c.stationPermissions?.join(", ") || "None"}
                     </td>
                   </tr>
@@ -1960,15 +1758,15 @@ function AttendeeLogsView({ slug, session }) {
               <tbody className="divide-y divide-zinc-900">
                 {logs.map((log, idx) => (
                   <tr key={idx} className="hover:bg-zinc-900/10">
-                    <td className="p-4 text-zinc-500">{new Date(log.scannedAt || log.scanned_at || log.created_at).toLocaleString()}</td>
-                    <td className="p-4 text-white font-bold">{log.payloadHash || log.payload_hash || log.externalRef || "HASHED-PAYLOAD"}</td>
-                    <td className="p-4 text-blue-400 uppercase">{log.station}</td>
-                    <td className="p-4">
+                    <td data-label="Timestamp" className="p-4 text-zinc-500">{new Date(log.scannedAt || log.scanned_at || log.created_at).toLocaleString()}</td>
+                    <td data-label="Attendee ID" className="p-4 text-white font-bold">{log.payloadHash || log.payload_hash || log.externalRef || "HASHED-PAYLOAD"}</td>
+                    <td data-label="Checkpoint" className="p-4 text-blue-400 uppercase">{log.station}</td>
+                    <td data-label="Status" className="p-4">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                         (log.status || "accepted") === "accepted" ? "bg-green-500/10 text-green-400 border border-green-500/20" : "bg-red-500/10 text-red-400 border border-red-500/20"
                       }`}>{log.status || "accepted"}</span>
                     </td>
-                    <td className="p-4 text-zinc-500">{log.reason || "Check-in successful"}</td>
+                    <td data-label="Verification Remarks" className="p-4 text-zinc-500">{log.reason || "Check-in successful"}</td>
                   </tr>
                 ))}
                 {logs.length === 0 && (

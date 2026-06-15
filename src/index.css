@@ -198,4 +198,58 @@ img, video {
     background: #00ff41;
     box-shadow: 0 0 10px #00ff41;
   }
+
+  /* Responsive Mobile Tables (Cards) */
+  @media (max-width: 768px) {
+    table, thead, tbody, th, td, tr {
+      display: block;
+    }
+    
+    thead tr {
+      display: none;
+    }
+    
+    tr {
+      border: 1px solid theme('colors.zinc.800');
+      border-radius: 0.75rem;
+      margin-bottom: 1rem;
+      background: theme('colors.zinc.950');
+      overflow: hidden;
+    }
+    
+    td {
+      border-bottom: 1px solid theme('colors.zinc.900');
+      position: relative;
+      padding: 1rem 1rem 1rem 40% !important;
+      min-height: 3.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      text-align: right;
+    }
+
+    td:last-child {
+      border-bottom: none;
+    }
+    
+    td:before {
+      content: attr(data-label);
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: theme('colors.zinc.500');
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    /* Fix alignments for spans inside td on mobile */
+    td > span.truncate {
+      max-width: 100%;
+      text-align: right;
+    }
+  }
 }

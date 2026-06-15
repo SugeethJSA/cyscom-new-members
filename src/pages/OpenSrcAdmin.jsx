@@ -8,6 +8,7 @@ import { generateSignature, sha256 } from "../utils/crypto";
 import { apiRequest, getCurrentUser } from "../utils/api";
 import { getTemplates, saveTemplates } from "../utils/certificateTemplates";
 import { getCertificates, saveCertificates } from "../utils/certificateData";
+import DashboardShell from "../components/DashboardShell";
 
 // Canvas drawing helper function matching legacy certificates
 const drawCertificateOnCanvas = (canvas, template, user, certId, signature) => {
@@ -218,6 +219,7 @@ export function OpenSrcAdmin() {
   const [projects, setProjects] = useState([]);
   const [events, setEvents] = useState([]);
   const [legacyMembersList, setLegacyMembersList] = useState([]);
+  const [allUsersList, setAllUsersList] = useState([]);
 
   // Success / Error messages
   const [projSuccessMsg, setProjSuccessMsg] = useState("");
@@ -376,6 +378,15 @@ export function OpenSrcAdmin() {
       }
     } catch (e) {
       console.warn("Failed to load leaderboard database from gateway:", e.message);
+    }
+
+    try {
+      const usersListRes = await apiRequest("/api/users/list");
+      if (usersListRes && usersListRes.users) {
+        setAllUsersList(usersListRes.users);
+      }
+    } catch (e) {
+      console.warn("Failed to load users list from gateway:", e.message);
     }
   };
 
@@ -960,41 +971,26 @@ export function OpenSrcAdmin() {
   const rawBoardMembers = leaderboardData?.[activeActKey] || [];
   const currentActList = Array.isArray(rawBoardMembers) ? rawBoardMembers : Object.values(rawBoardMembers);
 
+  const navTabs = [
+    { id: "projects", name: "Projects", icon: <Cpu size={16} /> },
+    { id: "hall-of-fame", name: "Hall of Fame", icon: <Award size={16} /> },
+    { id: "legacy", name: "Legacy Members", icon: <Users size={16} /> },
+    { id: "templates", name: "Certificates", icon: <FileText size={16} /> },
+    { id: "leaderboard", name: "Leaderboard", icon: <Sparkles size={16} /> },
+    { id: "privileges", name: "Privileges", icon: <Shield size={16} /> }
+  ];
+
   return (
-    <div className="relative min-h-screen bg-black text-white px-6 py-24 md:px-12 lg:px-20">
-      {/* Cyber Grid Background */}
-      <div className="absolute inset-0 pointer-events-none cyber-grid opacity-15" />
-
-      {/* Header */}
-      <header className="relative z-10 flex flex-col md:flex-row justify-between items-center mb-12 border-b border-zinc-900 pb-8 gap-6">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-green-500/10 rounded-xl flex items-center justify-center font-bold text-lg text-green-400 border border-green-500/20 shadow-[0_0_15px_rgba(0,255,65,0.15)]">
-            Ω
-          </div>
-          <div>
-            <h1 className="text-xl font-black font-zentry tracking-wider uppercase text-glow">Open Source Portal</h1>
-            <p className="text-[9px] uppercase text-zinc-500 font-mono tracking-widest">Global Community Achievements</p>
-          </div>
-        </div>
-
-        {/* Console Mode Tabs */}
-        <div className="flex flex-wrap gap-2 bg-zinc-950 p-1.5 border border-zinc-900 rounded-xl">
-          {["projects", "hall-of-fame", "legacy", "templates", "leaderboard", "privileges"].map((t) => (
-            <button
-              key={t}
-              onClick={() => setActiveTab(t)}
-              className={`cursor-target py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all duration-200 border-none bg-transparent ${
-                activeTab === t ? "bg-green-500 text-black shadow-sm" : "text-zinc-400 hover:text-white"
-              }`}
-            >
-              {t.replace("-", " ")}
-            </button>
-          ))}
-        </div>
-      </header>
-
+    <DashboardShell
+      title="Open Source Admin"
+      userContext="Global Community Achievements"
+      tabs={navTabs}
+      activeTab={activeTab}
+      setActiveTab={setActiveTab}
+    >
       {/* Main Console Tab Contents */}
       <main className="relative z-10">
+        
         
         {/* PROJECTS TAB */}
         {activeTab === "projects" && (
@@ -1420,7 +1416,7 @@ export function OpenSrcAdmin() {
                 <form onSubmit={handleAddPointsContributor} className="flex flex-col gap-4">
                   <label className="text-xs uppercase text-zinc-500 font-bold tracking-wider flex flex-col gap-1.5">
                     Member Name *
-                    <input type="text" required placeholder="e.g. Vatz" value={contribName} onChange={e => setContribName(e.target.value)} />
+                    <input type="text" required placeholder="e.g. Vatz" value={contribName} onChange={e => setContribName(e.target.value)} list="all-users-list" />
                   </label>
                   <div className="grid grid-cols-2 gap-4">
                     <label className="text-xs uppercase text-zinc-500 font-bold tracking-wider flex flex-col gap-1.5">
@@ -1450,10 +1446,10 @@ export function OpenSrcAdmin() {
                       placeholder="Enter exact name..." 
                       value={awardMemberName} 
                       onChange={e => setAwardMemberName(e.target.value)} 
-                      list="board-member-names"
+                      list="all-users-list"
                     />
-                    <datalist id="board-member-names">
-                      {currentActList.map((m, i) => <option key={i} value={m.Name || m.name} />)}
+                    <datalist id="all-users-list">
+                      {allUsersList.map((m, i) => <option key={i} value={m.name} />)}
                     </datalist>
                   </label>
                   <label className="text-xs uppercase text-zinc-500 font-bold tracking-wider flex flex-col gap-1.5">
@@ -1688,7 +1684,7 @@ export function OpenSrcAdmin() {
           </section>
         )}
       </main>
-    </div>
+    </DashboardShell>
   );
 }
 export default OpenSrcAdmin;

@@ -36,7 +36,7 @@ export function Hub({ currentUser }) {
           </p>
           <Link 
             to="/opensrc" 
-            className="cursor-target w-full bg-gradient-to-r from-green-500/10 to-emerald-500/5 hover:from-green-500 hover:to-emerald-600 text-green-400 hover:text-black py-3 rounded-xl border border-green-500/20 hover:border-transparent font-bold uppercase text-xs tracking-wider transition-all flex items-center justify-center gap-2"
+            className="cursor-target w-full bg-gradient-to-r from-green-500/10 to-emerald-500/5 hover:from-green-500 hover:to-emerald-600 text-green-400 hover:text-white py-3 rounded-xl border border-green-500/20 hover:border-transparent font-bold uppercase text-xs tracking-wider transition-all flex items-center justify-center gap-2"
           >
             Launch Portal Console <ArrowRight size={14} />
           </Link>
@@ -61,24 +61,7 @@ export function Hub({ currentUser }) {
           </Link>
         </article>
 
-        {/* Card 3: Recruitments Console */}
-        <article className="group relative overflow-hidden bg-zinc-950/80 border border-zinc-900 rounded-2xl hover:border-purple-500/30 transition-all duration-300 p-8 flex flex-col h-full glow-purple">
-          <div className="w-12 h-12 bg-purple-500/10 rounded-xl flex items-center justify-center text-purple-400 border border-purple-500/20 mb-6 group-hover:scale-105 transition-transform duration-300">
-            <Grid size={24} />
-          </div>
-          <h3 className="text-xl font-bold uppercase tracking-wide text-white mb-2 group-hover:text-purple-400 transition-colors">
-            Recruitments Console
-          </h3>
-          <p className="text-zinc-500 text-xs font-mono leading-relaxed mb-8 flex-1">
-            Manage incoming applications, review candidates, track interview processes, and monitor intake status. Data synchronized with central recruitment pipeline.
-          </p>
-          <Link 
-            to="/recruitments-admin" 
-            className="cursor-target w-full bg-gradient-to-r from-purple-500/10 to-pink-500/5 hover:from-purple-500 hover:to-pink-600 text-purple-400 hover:text-white py-3 rounded-xl border border-purple-500/20 hover:border-transparent font-bold uppercase text-xs tracking-wider transition-all flex items-center justify-center gap-2"
-          >
-            Launch Recruitments <ArrowRight size={14} />
-          </Link>
-        </article>
+
       </div>
     </div>
   );

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../utils/api";
-import { Calendar, ShieldAlert, Plus, Cpu, ArrowRight, Grid, AlertTriangle } from "lucide-react";
+import { Calendar, ShieldAlert, Plus, Cpu, ArrowRight, Grid, AlertTriangle, Radio } from "lucide-react";
 import Button from "../components/Button";
+import DashboardShell from "../components/DashboardShell";
 
 export function EventsHubAdmin() {
   const navigate = useNavigate();
@@ -10,6 +11,7 @@ export function EventsHubAdmin() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showModal, setShowModal] = useState(false);
+  const [activeTab, setActiveTab] = useState("catalog");
   const [newEvent, setNewEvent] = useState({
     slug: "",
     name: "",
@@ -71,11 +73,18 @@ export function EventsHubAdmin() {
     }
   }
 
-  return (
-    <div className="relative min-h-screen bg-black text-white px-6 py-24 md:px-12 lg:px-20">
-      {/* Cyber Grid Background */}
-      <div className="absolute inset-0 pointer-events-none cyber-grid opacity-15" />
+  const navTabs = [
+    { id: "catalog", name: "Catalog", icon: <Radio size={16} /> }
+  ];
 
+  return (
+    <DashboardShell
+      title="Events Catalog"
+      userContext="Operation desks registry"
+      tabs={navTabs}
+      activeTab={activeTab}
+      setActiveTab={setActiveTab}
+    >
       {/* Header */}
       <header className="relative z-10 flex flex-col md:flex-row justify-between items-center mb-12 border-b border-zinc-900 pb-8 gap-6">
         <div className="flex items-center gap-3">
@@ -169,7 +178,7 @@ export function EventsHubAdmin() {
                   {/* Action link */}
                   <Link 
                     to={`/events/${event.slug}`} 
-                    className="cursor-target w-full text-center py-2.5 rounded-xl bg-gradient-to-r from-green-500/10 to-emerald-500/5 hover:from-green-500 hover:to-emerald-600 border border-green-500/20 hover:border-transparent text-green-400 hover:text-black text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+                    className="cursor-target w-full text-center py-2.5 rounded-xl bg-gradient-to-r from-green-500/10 to-emerald-500/5 hover:from-green-500 hover:to-emerald-600 border border-green-500/20 hover:border-transparent text-green-400 hover:text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5"
                   >
                     Open Desk Suite <ArrowRight size={14} />
                   </Link>
@@ -283,7 +292,7 @@ export function EventsHubAdmin() {
           </div>
         </div>
       )}
-    </div>
+    </DashboardShell>
   );
 }
 export default EventsHubAdmin;

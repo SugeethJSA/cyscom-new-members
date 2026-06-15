@@ -99,35 +99,14 @@ const NavBar = ({ currentUser, onLogout }) => {
           <div className="flex items-center gap-4">
             <Link to="/" className="flex items-center gap-2 cursor-target">
               <img src="./img/logo.png" alt="logo" className="w-8 h-8 object-contain" />
-              <span className="font-zentry text-lg tracking-wider text-white hidden sm:inline-block">
-                CYSCOM <span className="text-green-400">ADMIN</span>
+              <span className="font-zentry text-xl tracking-wider hidden md:block">
+                CYSCOM <span className="text-green-400">MEMBERS</span>
               </span>
             </Link>
           </div>
 
-          {/* Navigation Items (Visible only when logged in) */}
-          {currentUser && (
-            <div className="hidden md:flex items-center gap-2">
-              {navItems.map((item) => {
-                const isActive = location.pathname === item.path;
-                return (
-                  <Link
-                    key={item.name}
-                    to={item.path}
-                    className={clsx(
-                      "cursor-target px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 transition-all duration-300",
-                      isActive
-                        ? "bg-green-500/10 text-green-400 border border-green-500/20"
-                        : "text-zinc-400 hover:text-white"
-                    )}
-                  >
-                    {item.icon}
-                    {item.name}
-                  </Link>
-                );
-              })}
-            </div>
-          )}
+          {/* Navigation Items (Moved to Sidebars) */}
+          <div className="hidden md:flex items-center gap-2 flex-1"></div>
 
           {/* Right Action Bar */}
           <div className="flex items-center gap-4">
