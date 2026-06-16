@@ -209,27 +209,32 @@ export default function AttendeeDatabase({ slug, session }) {
 
 
       // API gateway request for batch import
-
-      await apiRequest(`/api/events/${slug}/attendees/import`, {
-
+      const res = await apiRequest(`/api/events/${slug}/attendees/import`, {
         method: "POST",
-
         body: JSON.stringify({ attendees: attendeesToImport })
-
       });
 
-
-
       setShowImportModal(false);
-
       setExcelFile(null);
-
       setExcelPreview(null);
-
       loadData();
 
       alert(`Imported ${attendeesToImport.length} registrations successfully!`);
-
+      
+      // If backend generated default passwords, export them as CSV
+      if (res.credentials && res.credentials.length > 0) {
+        const csvRows = ["Name,Email,Default Password"];
+        res.credentials.forEach(c => {
+          csvRows.push(`"${c.name}","${c.email}","${c.password}"`);
+        });
+        const blob = new Blob([csvRows.join("\n")], { type: "text/csv" });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${slug}-generated-passwords.csv`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+      }
     } catch (err) {
 
       alert("Spreadsheet import failed: " + err.message);
