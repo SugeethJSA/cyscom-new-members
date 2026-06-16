@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { apiRequest } from "../utils/api";
-import { Calendar, ShieldAlert, Plus, Cpu, ArrowRight, Grid, AlertTriangle, Radio } from "lucide-react";
-import Button from "../components/Button";
-import DashboardShell from "../components/DashboardShell";
+import { apiRequest } from "../../utils/api";
+import { Calendar, ShieldAlert, Plus, ArrowRight, Radio } from "lucide-react";
+import Button from "../../components/Button";
 
-export function EventsHubAdmin() {
+export default function EventsProtocol() {
   const navigate = useNavigate();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -20,7 +19,8 @@ export function EventsHubAdmin() {
     logo_url: "",
     start_date: "",
     end_date: "",
-    status: "active"
+    status: "active",
+    is_public: false
   });
 
   async function loadEvents() {
@@ -65,7 +65,8 @@ export function EventsHubAdmin() {
         logo_url: "",
         start_date: "",
         end_date: "",
-        status: "active"
+        status: "active",
+        is_public: false
       });
       loadEvents();
     } catch (err) {
@@ -73,18 +74,8 @@ export function EventsHubAdmin() {
     }
   }
 
-  const navTabs = [
-    { id: "catalog", name: "Catalog", icon: <Radio size={16} /> }
-  ];
-
   return (
-    <DashboardShell
-      title="Events Catalog"
-      userContext="Operation desks registry"
-      tabs={navTabs}
-      activeTab={activeTab}
-      setActiveTab={setActiveTab}
-    >
+    <div className="flex flex-col gap-6 w-full max-w-6xl mx-auto">
       {/* Header */}
       <header className="relative z-10 flex flex-col md:flex-row justify-between items-center mb-12 border-b border-zinc-900 pb-8 gap-6">
         <div className="flex items-center gap-3">
@@ -276,14 +267,27 @@ export function EventsHubAdmin() {
                 </label>
               </div>
 
-              <label className="text-xs uppercase text-zinc-500 font-bold tracking-wider flex flex-col gap-1.5">
-                Status
-                <select value={newEvent.status} onChange={e => setNewEvent({...newEvent, status: e.target.value})}>
-                  <option value="active">Active</option>
-                  <option value="completed">Completed</option>
-                  <option value="draft">Draft</option>
-                </select>
-              </label>
+              <div className="grid grid-cols-2 gap-4">
+                <label className="text-xs uppercase text-zinc-500 font-bold tracking-wider flex flex-col gap-1.5">
+                  Status
+                  <select value={newEvent.status} onChange={e => setNewEvent({...newEvent, status: e.target.value})}>
+                    <option value="active">Active</option>
+                    <option value="completed">Completed</option>
+                    <option value="draft">Draft</option>
+                  </select>
+                </label>
+                <label className="text-xs uppercase text-zinc-500 font-bold tracking-wider flex flex-col gap-1.5 justify-center mt-6">
+                  <div className="flex items-center gap-2">
+                    <input 
+                      type="checkbox" 
+                      checked={newEvent.is_public} 
+                      onChange={e => setNewEvent({...newEvent, is_public: e.target.checked})}
+                      className="w-4 h-4"
+                    />
+                    Make Event Public
+                  </div>
+                </label>
+              </div>
 
               <button type="submit" className="primary mt-4 w-full">
                 Establish Desk Subsystem
@@ -292,7 +296,6 @@ export function EventsHubAdmin() {
           </div>
         </div>
       )}
-    </DashboardShell>
+    </div>
   );
 }
-export default EventsHubAdmin;

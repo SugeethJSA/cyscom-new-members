@@ -13,8 +13,14 @@ import RecruitmentsAdmin from "./RecruitmentsAdmin";
 import IntakeSettings from "./IntakeSettings";
 import GlobalUsersManager from "./GlobalUsersManager";
 import UserGroupsManager from "./UserGroupsManager";
+import GlobalStandardExpenses from "../components/GlobalStandardExpenses";
 import { hasPermission } from "../utils/permissions";
 import MonthlyCalendar from "../components/MonthlyCalendar";
+
+import ProjectsMatrix from "../components/dashboard/ProjectsMatrix";
+import EventsProtocol from "../components/dashboard/EventsProtocol";
+import CertificatesTerminal from "../components/dashboard/CertificatesTerminal";
+import LegacyHonorRoll from "../components/dashboard/LegacyHonorRoll";
 
 export function MembersDashboard({ currentUser }) {
   // Active inner view tab
@@ -104,6 +110,18 @@ export function MembersDashboard({ currentUser }) {
     }
   };
 
+  const [projects, setProjects] = useState([]);
+  const [newTaskProject, setNewTaskProject] = useState("");
+
+  const loadProjects = async () => {
+    try {
+      const res = await apiRequest("/api/projects");
+      setProjects(res.projects || []);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   const loadMeetings = async () => {
     setIsMeetingsLoading(true);
     try {
@@ -129,7 +147,10 @@ export function MembersDashboard({ currentUser }) {
   };
 
   useEffect(() => {
-    if (activeTab === "tasks") loadTasks();
+    if (activeTab === "tasks") {
+      loadTasks();
+      if (canManageTasks) loadProjects();
+    }
     if (activeTab === "meets") loadMeetings();
     if (activeTab === "files") loadResources();
   }, [activeTab]);
@@ -158,13 +179,15 @@ export function MembersDashboard({ currentUser }) {
           description: newTaskDesc,
           department: newTaskDept,
           points_reward: Number(newTaskPoints),
-          assigned_user_ids: selectedAssignees
+          assigned_user_ids: selectedAssignees,
+          project_id: newTaskProject || null
         })
       });
       if (res.task) {
         setTasks([res.task, ...tasks]);
         setNewTaskTitle("");
         setNewTaskDesc("");
+        setNewTaskProject("");
         setSelectedAssignees([]);
       }
     } catch (err) {
@@ -379,6 +402,10 @@ export function MembersDashboard({ currentUser }) {
     ...(canManageTransfers ? [{ id: "transfers", name: "Transfer Hub", icon: <ArrowRightLeft size={16} /> }] : []),
     ...(canViewIntake ? [{ id: "inductions", name: "Intake Panel", icon: <HelpCircle size={16} /> }] : []),
     ...(isSuperadmin ? [
+      { id: "projects", name: "Projects Matrix", icon: <Cpu size={16} /> },
+      { id: "events", name: "Events Protocol", icon: <Radio size={16} /> },
+      { id: "certificates", name: "Certificates Terminal", icon: <ShieldCheck size={16} /> },
+      { id: "legacy", name: "Legacy & Honor", icon: <Check size={16} /> },
       { id: "admin", name: "Security & Access", icon: <ShieldCheck size={16} /> }
     ] : []),
     { id: "account", name: "Account Settings", icon: <Settings size={16} /> }
@@ -567,6 +594,16 @@ export function MembersDashboard({ currentUser }) {
                         <input type="number" value={newTaskPoints} onChange={e => setNewTaskPoints(e.target.value)} />
                       </label>
                     </div>
+
+                    <label className="text-xs uppercase text-zinc-500 font-bold tracking-wider flex flex-col gap-1.5 mt-2">
+                      Link to Project (Optional)
+                      <select value={newTaskProject} onChange={e => setNewTaskProject(e.target.value)}>
+                        <option value="">-- No Project --</option>
+                        {projects.filter(p => p.status !== 'completed').map(p => (
+                          <option key={p.id} value={p.id}>{p.name}</option>
+                        ))}
+                      </select>
+                    </label>
                     
                     <div className="flex flex-col gap-2 mt-2">
                       <label className="text-xs uppercase text-zinc-500 font-bold tracking-wider">
@@ -987,6 +1024,26 @@ export function MembersDashboard({ currentUser }) {
           <RecruitmentsAdmin currentUser={currentUser} />
         )}
 
+        {/* PANEL PROJECTS MATRIX */}
+        {activeTab === "projects" && isSuperadmin && (
+          <ProjectsMatrix currentUser={currentUser} />
+        )}
+
+        {/* PANEL EVENTS PROTOCOL */}
+        {activeTab === "events" && isSuperadmin && (
+          <EventsProtocol currentUser={currentUser} />
+        )}
+
+        {/* PANEL CERTIFICATES TERMINAL */}
+        {activeTab === "certificates" && isSuperadmin && (
+          <CertificatesTerminal currentUser={currentUser} />
+        )}
+
+        {/* PANEL LEGACY HONOR ROLL */}
+        {activeTab === "legacy" && isSuperadmin && (
+          <LegacyHonorRoll currentUser={currentUser} />
+        )}
+
         {/* PANEL 7: SUPERADMIN SETTINGS (Unified Security & Access Terminal) */}
         {activeTab === "admin" && isSuperadmin && (
           <div className="flex flex-col gap-10 text-left">
@@ -1022,6 +1079,10 @@ export function MembersDashboard({ currentUser }) {
                 <Cpu size={13} className="text-blue-500" /> User Groups Registry
               </h3>
               <UserGroupsManager />
+            </div>
+
+            <div className="border-t border-zinc-900 pt-10">
+              <GlobalStandardExpenses />
             </div>
 
             <div className="border-t border-zinc-900 pt-10">

@@ -1,4 +1,4 @@
-export const DEFAULT_API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
+export const DEFAULT_API_URL = import.meta.env.VITE_API_URL ?? `http://${window.location.hostname}:5000`;
 
 // Dynamically fetch and set API URL in LocalStorage for hot switching
 export function getApiBaseUrl() {

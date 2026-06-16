@@ -5,8 +5,6 @@ import TargetCursor from "./components/TargetCursor";
 import Settings from "./pages/Settings";
 import Login from "./pages/Login";
 import Hub from "./pages/Hub";
-import OpenSrcAdmin from "./pages/OpenSrcAdmin";
-import EventsHubAdmin from "./pages/EventsHubAdmin";
 import EventSuite from "./pages/EventSuite";
 import MembersDashboard from "./pages/MembersDashboard";
 import { getCurrentUser, setSessionToken } from "./utils/api";
@@ -97,17 +95,11 @@ function App() {
               {/* Operations launcher Hub (Redirected to Members Dashboard) */}
               <Route path="/" element={<MembersDashboard currentUser={currentUser} />} />
 
-              {/* Open Source Projects Suite */}
-              <Route path="/opensrc" element={<OpenSrcAdmin currentUser={currentUser} />} />
-
-              {/* General Events Admin Gateway */}
-              <Route path="/events" element={<EventsHubAdmin currentUser={currentUser} />} />
-
-              {/* Specific Event Management Suite */}
-              <Route path="/events/:slug" element={<EventSuite currentUser={currentUser} />} />
-
-              {/* Members Control / Tasks & Files */}
+              {/* Unified Members Dashboard */}
               <Route path="/members" element={<MembersDashboard currentUser={currentUser} />} />
+
+              {/* Individual Event Operations Suite */}
+              <Route path="/events/:slug" element={<EventSuite currentUser={currentUser} />} />
 
             </Routes>
           </div>
