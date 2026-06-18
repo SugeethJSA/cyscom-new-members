@@ -21,6 +21,8 @@ import ProjectsMatrix from "../components/dashboard/ProjectsMatrix";
 import EventsProtocol from "../components/dashboard/EventsProtocol";
 import CertificatesTerminal from "../components/dashboard/CertificatesTerminal";
 import LegacyHonorRoll from "../components/dashboard/LegacyHonorRoll";
+import BlogsManager from "../components/dashboard/BlogsManager";
+import WriteupsManager from "../components/dashboard/WriteupsManager";
 
 export function MembersDashboard({ currentUser }) {
   // Active inner view tab
@@ -408,6 +410,8 @@ export function MembersDashboard({ currentUser }) {
       { id: "legacy", name: "Legacy & Honor", icon: <Check size={16} /> },
       { id: "admin", name: "Security & Access", icon: <ShieldCheck size={16} /> }
     ] : []),
+    { id: "blogs", name: "Blogs Content", icon: <Edit3 size={16} /> },
+    { id: "writeups", name: "CTF Writeups", icon: <Edit3 size={16} /> },
     { id: "account", name: "Account Settings", icon: <Settings size={16} /> }
   ];
 
@@ -1042,6 +1046,14 @@ export function MembersDashboard({ currentUser }) {
         {/* PANEL LEGACY HONOR ROLL */}
         {activeTab === "legacy" && isSuperadmin && (
           <LegacyHonorRoll currentUser={currentUser} />
+        )}
+
+        {activeTab === "blogs" && (
+          <BlogsManager currentUser={currentUser} />
+        )}
+
+        {activeTab === "writeups" && (
+          <WriteupsManager currentUser={currentUser} />
         )}
 
         {/* PANEL 7: SUPERADMIN SETTINGS (Unified Security & Access Terminal) */}
